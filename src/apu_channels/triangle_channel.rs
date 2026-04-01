@@ -35,7 +35,19 @@ impl TriangleChannel {
         }
     }
 
-    pub fn tick_sequencer(&mut self) {}
+    pub fn tick_sequencer(&mut self) {
+        if self.timer > 0 {
+            self.timer -= 1;
+        } else {
+            self.timer = self.timer_reload;
+        }
+    }
+
+    pub fn clock_linear_counter(&mut self) {
+        if self.linear_counter > 0 {
+            self.linear_counter -= 1;
+        }
+    }
 
     pub fn set_enabled(&mut self, enabled: bool) {
         self.enabled = enabled;

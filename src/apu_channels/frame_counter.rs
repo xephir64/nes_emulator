@@ -30,8 +30,8 @@ impl FrameCounter {
 
     pub fn tick(
         &mut self,
-        pulse1: &mut PulseChannel,
-        pulse2: &mut PulseChannel,
+        _pulse1: &mut PulseChannel,
+        _pulse2: &mut PulseChannel,
         triangle: &mut TriangleChannel,
     ) {
         let max_steps = if self.mode.contains(FrameCounterFlags::SEQUENCER_MODE) {
@@ -47,8 +47,8 @@ impl FrameCounter {
             self.step,
         ) {
             (false, 0 | 2) | (true, 1 | 3 | 4) => {
-                /*pulse1.decrement_length_counter();
-                pulse2.decrement_length_counter();*/
+                // _pulse1.decrement_length_counter();
+                // _pulse2.decrement_length_counter();
                 triangle.decrement_length_counter();
             }
             _ => {}
@@ -64,10 +64,12 @@ impl FrameCounter {
     }
 
     fn trigger_frame_interrupt(&mut self) {
-        self.mode.set(FrameCounterFlags::INTERRUPT_INHIBIT, true);
+        if !self.mode.contains(FrameCounterFlags::INTERRUPT_INHIBIT) {
+            self.mode.set(FrameCounterFlags::INTERRUPT_INHIBIT, true);
+        }
     }
 
-    pub fn is_interrupt_inhibit(&mut self) -> bool {
+    pub fn is_interrupt_inhibit(&self) -> bool {
         self.mode.contains(FrameCounterFlags::INTERRUPT_INHIBIT)
     }
 }

@@ -76,12 +76,7 @@ impl PulseChannel {
     pub fn clock_timer(&mut self) {
         if self.timer == 0 {
             self.timer = self.timer_load;
-
             self.sequence = (self.sequence + 1) & 7;
-            println!(
-                "Clocking PulseChannel, duty_cycle: {:?} to step {}",
-                self.duty_cycle, self.sequence
-            )
         } else {
             self.timer -= 1;
         }
@@ -92,5 +87,13 @@ impl PulseChannel {
         if !value {
             self.length_counter.disable();
         }
+    }
+
+    pub fn clock_envelope(&mut self) {
+        self.envelope.clock();
+    }
+
+    pub fn decrement_length_counter(&mut self) {
+        self.length_counter.clock();
     }
 }

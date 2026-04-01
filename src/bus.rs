@@ -1,4 +1,5 @@
 use crate::{apu::Apu, cpu::Mem, joypad::Joypad, ppu::NesPPU, rom::Rom};
+use std::sync::{Arc, Mutex};
 
 const RAM: u16 = 0x0000;
 const RAM_MIRRORS_END: u16 = 0x1FFF;
@@ -16,6 +17,7 @@ pub struct Bus<'call> {
     cycles: usize,
     gameloop_callback: Box<dyn FnMut(&NesPPU, &mut Joypad) + 'call>,
     joypad: Joypad,
+    audio_buffer: Option<Arc<Mutex<crate::audio::AudioBuffer>>>,
 }
 
 impl<'a> Bus<'a> {
@@ -33,7 +35,12 @@ impl<'a> Bus<'a> {
             gameloop_callback: Box::from(gameloop_callback),
             joypad: Joypad::new(),
             apu: Apu::new(),
+            audio_buffer: None,
         }
+    }
+
+    pub fn set_audio_buffer(&mut self, buffer: Arc<Mutex<crate::audio::AudioBuffer>>) {
+        self.audio_buffer = Some(buffer);
     }
 
     fn read_prg_rom(&self, mut addr: u16) -> u8 {
@@ -57,6 +64,7 @@ impl<'a> Bus<'a> {
         if !nmi_before && nmi_after {
             (self.gameloop_callback)(&self.ppu, &mut self.joypad);
         }
+        self.get_audio_samples();
     }
 
     pub fn poll_nmi_status(&mut self) -> Option<u8> {
@@ -68,7 +76,15 @@ impl<'a> Bus<'a> {
     }
 
     pub fn get_audio_samples(&mut self) -> Vec<i16> {
-        self.apu.take_samples()
+        let samples = self.apu.take_samples();
+        
+        if let Some(ref buffer) = self.audio_buffer {
+            if let Ok(mut buf) = buffer.lock() {
+                buf.write(&samples);
+            }
+        }
+        
+        samples
     }
 }
 
