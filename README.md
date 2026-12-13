@@ -7,10 +7,11 @@
 - CPU
 - PPU (basic support)
 - Joypad
+- Interruptions (IRQ, NMI)
+- APU
 
 ### TODO
 
-- APU (+ IRQ)
 - Make advanced PPU 
 - Support for iNES 2 ROM
 - Make a basic interface (Load ROM, reset emulator, ...)
