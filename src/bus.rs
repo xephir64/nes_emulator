@@ -55,7 +55,7 @@ impl<'a> Bus<'a> {
     pub fn tick(&mut self, cycles: u8) {
         self.cycles += cycles as usize;
 
-        self.apu.tick(self.cycles);
+        self.apu.tick(cycles);
 
         let nmi_before = self.ppu.nmi_interrupt.is_some();
         self.ppu.tick(cycles * 3);
@@ -113,7 +113,7 @@ impl<'a> Mem for Bus<'a> {
 
             ROM..=ROM_END => self.read_prg_rom(addr),
 
-            0x4015 => self.apu.read_register(),
+            0x4015 => self.apu.read_status(),
 
             0x4016 => self.joypad.read(),
 
@@ -167,7 +167,7 @@ impl<'a> Mem for Bus<'a> {
             }
 
             0x4000..=0x4013 | 0x4015 | 0x4017 => {
-                self.apu.write_register(addr, data, self.cycles);
+                self.apu.write_register(addr, data);
             }
 
             0x4014 => {

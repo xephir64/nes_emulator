@@ -1,75 +1,73 @@
-use super::{pulse_channel::PulseChannel, triangle_channel::TriangleChannel};
-use bitflags::bitflags;
-
-bitflags! {
-    pub struct FrameCounterFlags: u8 {
-        const SEQUENCER_MODE = 0b1000_0000; // Bit 7
-        const INTERRUPT_INHIBIT = 0b0100_0000; // Bit 6
-    }
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum FrameEvent {
+    None,
+    Quarter,
+    Half,
 }
 
 pub struct FrameCounter {
-    step: u8,
-    mode: FrameCounterFlags,
+    cycles: u16,
+    five_step: bool,
+    interrupt_inhibit: bool,
+    interrupt_flag: bool,
 }
 
 impl FrameCounter {
     pub fn new() -> Self {
         Self {
-            step: 0,
-            mode: FrameCounterFlags::empty(),
+            cycles: 0,
+            five_step: false,
+            interrupt_inhibit: false,
+            interrupt_flag: false,
         }
     }
 
-    pub fn write_control(&mut self, value: u8) {
-        self.mode = FrameCounterFlags::from_bits_truncate(value);
-        if self.mode.contains(FrameCounterFlags::INTERRUPT_INHIBIT) {
-            self.clear_frame_interrupt_flag();
+    pub fn write_control(&mut self, value: u8) -> bool {
+        self.five_step = value & 0b1000_0000 != 0;
+        self.interrupt_inhibit = value & 0b0100_0000 != 0;
+        if self.interrupt_inhibit {
+            self.interrupt_flag = false;
         }
+        self.cycles = 0;
+        self.five_step
     }
 
-    pub fn tick(
-        &mut self,
-        _pulse1: &mut PulseChannel,
-        _pulse2: &mut PulseChannel,
-        triangle: &mut TriangleChannel,
-    ) {
-        let max_steps = if self.mode.contains(FrameCounterFlags::SEQUENCER_MODE) {
-            5
+    pub fn clock(&mut self) -> FrameEvent {
+        self.cycles = self.cycles.wrapping_add(1);
+
+        let event = if self.five_step {
+            match self.cycles {
+                7457 | 22371 => FrameEvent::Quarter,
+                14913 | 37281 => FrameEvent::Half,
+                _ => FrameEvent::None,
+            }
         } else {
-            4
+            match self.cycles {
+                7457 | 22371 => FrameEvent::Quarter,
+                14913 => FrameEvent::Half,
+                29829 => {
+                    if !self.interrupt_inhibit {
+                        self.interrupt_flag = true;
+                    }
+                    FrameEvent::Half
+                }
+                _ => FrameEvent::None,
+            }
         };
 
-        self.step = (self.step + 1) % max_steps;
-
-        match (
-            self.mode.contains(FrameCounterFlags::SEQUENCER_MODE),
-            self.step,
-        ) {
-            (false, 0 | 2) | (true, 1 | 3 | 4) => {
-                // _pulse1.decrement_length_counter();
-                // _pulse2.decrement_length_counter();
-                triangle.decrement_length_counter();
-            }
-            _ => {}
+        let reset_at = if self.five_step { 37282 } else { 29830 };
+        if self.cycles >= reset_at {
+            self.cycles = 0;
         }
 
-        if !self.mode.contains(FrameCounterFlags::INTERRUPT_INHIBIT) {
-            self.trigger_frame_interrupt();
-        }
+        event
     }
 
-    fn clear_frame_interrupt_flag(&mut self) {
-        self.mode.remove(FrameCounterFlags::INTERRUPT_INHIBIT);
+    pub fn irq_pending(&self) -> bool {
+        self.interrupt_flag
     }
 
-    fn trigger_frame_interrupt(&mut self) {
-        if !self.mode.contains(FrameCounterFlags::INTERRUPT_INHIBIT) {
-            self.mode.set(FrameCounterFlags::INTERRUPT_INHIBIT, true);
-        }
-    }
-
-    pub fn is_interrupt_inhibit(&self) -> bool {
-        self.mode.contains(FrameCounterFlags::INTERRUPT_INHIBIT)
+    pub fn clear_interrupt(&mut self) {
+        self.interrupt_flag = false;
     }
 }
