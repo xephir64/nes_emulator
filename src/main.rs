@@ -15,6 +15,7 @@ use sdl2::pixels::PixelFormatEnum;
 
 pub mod apu;
 pub mod apu_channels;
+pub mod audio;
 pub mod bus;
 pub mod cpu;
 pub mod frame;
@@ -33,6 +34,7 @@ extern crate lazy_static;
 fn main() {
     let sdl_context = sdl2::init().unwrap();
     let video_subsystem = sdl_context.video().unwrap();
+    let audio_subsystem = sdl_context.audio().unwrap();
 
     let window = video_subsystem
         .window("NES Emulator", (256.0 * 3.0) as u32, (240.0 * 3.0) as u32)
@@ -76,6 +78,10 @@ fn main() {
     let rom = Rom::new(&rom_buffer).unwrap();
     let mut frame = Frame::new();
 
+    // initialize audio
+    let (_audio_device, audio_buffer) = audio::create_audio_device(&audio_subsystem)
+        .expect("Failed to create audio device");
+
     // the game cycle
     let bus = Bus::new(rom, move |ppu: &NesPPU, joypad: &mut joypad::Joypad| {
         render::render(ppu, &mut frame);
@@ -107,6 +113,8 @@ fn main() {
     });
 
     let mut cpu = CPU::new(bus);
+    
+    cpu.bus.set_audio_buffer(audio_buffer);
 
     cpu.reset();
     cpu.run();

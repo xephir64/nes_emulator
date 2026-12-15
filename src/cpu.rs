@@ -788,7 +788,6 @@ impl<'a> CPU<'a> {
             if let Some(_nmi) = self.bus.poll_nmi_status() {
                 self.interrupt(interrupt::NMI);
             } else if self.bus.poll_irq_status() && (self.status & 0b0000_0100 == 0) {
-                println!("triggered IRQ interrupt");
                 self.interrupt(interrupt::IRQ);
             }
 
@@ -1049,15 +1048,15 @@ impl<'a> CPU<'a> {
                 "BRK" => {
                     return;
                     // TODO Handle BRK Interrupt
-                    /*self.program_counter += 1;
-                    if self.mem_read(interrupt::BRK.vector_addr) == 0x00 {
-                        // self.program_counter
-                        return;
-                    }
+                    // self.program_counter += 1;
+                    // if self.mem_read(interrupt::BRK.vector_addr) == 0x00 {
+                    //     // self.program_counter
+                    //     return;
+                    // }
 
-                    if self.status & 0b0000_0100 == 0 {
-                        self.interrupt(interrupt::BRK);
-                    }*/
+                    // if self.status & 0b0000_0100 == 0 {
+                    //     self.interrupt(interrupt::BRK);
+                    // }
                 }
 
                 // Undocumented Instructions
